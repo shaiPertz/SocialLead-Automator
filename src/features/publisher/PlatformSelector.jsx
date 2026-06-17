@@ -1,7 +1,6 @@
 import { PLATFORMS, PLATFORM_KEYS } from "../../lib/platformConfig.js";
+import PlatformIcon from "../../components/ui/PlatformIcon.jsx";
 
-// Multi-select toggle per platform. Clicking a button toggles its flag AND
-// sets it as the active preview tab (per product decision).
 export default function PlatformSelector({ platforms, previewPlatform, dispatch }) {
   return (
     <div style={{ display: "flex", gap: 8 }}>
@@ -13,7 +12,7 @@ export default function PlatformSelector({ platforms, previewPlatform, dispatch 
             key={key}
             type="button"
             onClick={() => dispatch({ type: "TOGGLE_PLATFORM", key })}
-            className={`rounded-full border px-4 py-2 text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all ${
               active
                 ? "border-transparent text-white"
                 : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-slate-200"
@@ -24,6 +23,7 @@ export default function PlatformSelector({ platforms, previewPlatform, dispatch 
                 : undefined
             }
           >
+            <PlatformIcon platform={key} size={13} />
             {PLATFORMS[key].label}
           </button>
         );

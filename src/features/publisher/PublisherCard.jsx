@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import PlatformIcon from "../../components/ui/PlatformIcon.jsx";
 import { usePublisher } from "../../hooks/usePublisher.js";
 import { useMediaUpload } from "../../hooks/useMediaUpload.js";
 import { useAiPolish } from "../../hooks/useAiPolish.js";
@@ -118,10 +119,15 @@ export default function PublisherCard() {
                 onClick={() => setPreviewIndex(i)}
                 title={PLATFORMS[p].label}
                 className={[
-                  "h-2 rounded-full transition-all duration-200",
-                  i === safeIndex ? "w-6 bg-indigo-500" : "w-2 bg-slate-700 hover:bg-slate-500",
+                  "flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200",
+                  i === safeIndex
+                    ? "border-transparent text-white shadow-[0_0_14px_rgba(99,102,241,0.5)]"
+                    : "border-white/10 bg-white/5 text-slate-500 hover:text-slate-300",
                 ].join(" ")}
-              />
+                style={i === safeIndex ? { background: "linear-gradient(135deg,#6366f1,#a855f7)" } : undefined}
+              >
+                <PlatformIcon platform={p} size={14} />
+              </button>
             ))}
           </div>
         )}

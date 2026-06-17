@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { supabase } from "../lib/supabaseClient.js";
+import { PLATFORMS } from "../lib/platformConfig.js";
 
 export function useAiPolish(dispatch) {
   const [status, setStatus] = useState("idle"); // idle | loading | error
@@ -12,7 +13,7 @@ export function useAiPolish(dispatch) {
       setError(null);
 
       const { data, error: fnError } = await supabase.functions.invoke("ai-polish", {
-        body: { text, platform },
+        body: { text, platform, limit: PLATFORMS[platform]?.limit },
       });
 
       if (fnError || !data?.text) {
