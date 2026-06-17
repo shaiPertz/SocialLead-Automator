@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: #09090f;
+    color: #e8e8ee;
+    font-family: "IBM Plex Sans Hebrew", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Hide scrollbars to match the Aurora handoff aesthetic */
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+}
+
+@layer components {
+  /* Glassmorphism card used across the dashboard */
+  .glass-card {
+    @apply rounded-3xl border border-white/10 bg-white/[0.045] backdrop-blur-2xl;
+    box-shadow:
+      0 30px 70px -28px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  /* Scale phone preview down on very small viewports */
+  .phone-preview-wrap {
+    transform-origin: top center;
+  }
+  @media (max-width: 347px) {
+    .phone-preview-wrap {
+      transform: scale(0.85);
+      margin-bottom: -90px;
+    }
+  }
+}

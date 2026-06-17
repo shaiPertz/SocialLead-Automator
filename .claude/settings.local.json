@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(timeout 25 npm run dev)",
+      "Bash(npm run *)",
+      "WebSearch",
+      "WebFetch(domain:developers.make.com)",
+      "Bash(claude mcp *)",
+      "PowerShell(claude mcp add --transport http make https://mcp.make.com)",
+      "PowerShell(Get-Command claude -ErrorAction SilentlyContinue)",
+      "PowerShell($env:USERPROFILE)",
+      "PowerShell(Get-ChildItem \"$env:APPDATA\\\\npm\" -ErrorAction SilentlyContinue | Select-Object Name; Get-ChildItem \"$env:USERPROFILE\\\\.claude\" -ErrorAction SilentlyContinue | Select-Object Name)",
+      "mcp__claude_ai_Make__users_me",
+      "mcp__claude_ai_Make__organizations_list",
+      "mcp__claude_ai_Make__scenarios_list",
+      "mcp__claude_ai_Make__hooks_list",
+      "mcp__claude_ai_Make__scenarios_create",
+      "mcp__claude_ai_Make__scenarios_get",
+      "mcp__claude_ai_Make__validate_blueprint_schema",
+      "mcp__claude_ai_Make__scenarios_activate",
+      "mcp__claude_ai_Make__apps_recommend",
+      "mcp__claude_ai_Make__app-module_get",
+      "mcp__claude_ai_Make__app-modules_list"
+    ]
+  }
+}
