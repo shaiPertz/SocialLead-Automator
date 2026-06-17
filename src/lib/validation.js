@@ -22,7 +22,7 @@ export function validatePublisher(state) {
       .join(", ")}`;
   }
 
-  if (state.platforms.instagram && !state.mediaUrl) {
+  if (state.platforms.instagram && state.mediaItems.length === 0) {
     errors.media = "Instagram מחייב תמונה";
   }
 

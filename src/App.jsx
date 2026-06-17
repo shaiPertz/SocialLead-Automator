@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth.js";
 import LoginPage from "./pages/LoginPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
+import HistoryPage from "./features/history/HistoryPage.jsx";
+import ScheduledPage from "./features/history/ScheduledPage.jsx";
 import Spinner from "./components/ui/Spinner.jsx";
 
 function ProtectedRoute({ children }) {
@@ -28,6 +30,22 @@ export default function App() {
         element={
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history"
+        element={
+          <ProtectedRoute>
+            <HistoryPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/scheduled"
+        element={
+          <ProtectedRoute>
+            <ScheduledPage />
           </ProtectedRoute>
         }
       />

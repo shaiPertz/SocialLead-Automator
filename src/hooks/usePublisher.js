@@ -7,7 +7,7 @@ const DEFAULT_TEXT =
 
 const initialState = {
   content: DEFAULT_TEXT,
-  mediaUrl: null,
+  mediaItems: [], // [{ url, type: "image" | "video" }]
   platforms: { ...DEFAULT_PLATFORM_FLAGS, instagram: true },
   previewPlatform: "instagram",
   scheduledAt: null,
@@ -28,10 +28,21 @@ function reducer(state, action) {
     }
     case "SET_PREVIEW_PLATFORM":
       return { ...state, previewPlatform: action.key };
-    case "SET_MEDIA":
-      return { ...state, mediaUrl: action.url };
+    case "ADD_MEDIA":
+      return {
+        ...state,
+        mediaItems: [
+          ...state.mediaItems,
+          { url: action.url, type: action.mediaType, thumbnail: action.thumbnail ?? null },
+        ],
+      };
+    case "REMOVE_MEDIA":
+      return {
+        ...state,
+        mediaItems: state.mediaItems.filter((_, i) => i !== action.index),
+      };
     case "CLEAR_MEDIA":
-      return { ...state, mediaUrl: null };
+      return { ...state, mediaItems: [] };
     case "SET_SCHEDULED_AT":
       return { ...state, scheduledAt: action.value };
     case "SET_STATUS":
@@ -43,8 +54,8 @@ function reducer(state, action) {
   }
 }
 
-export function usePublisher() {
-  const [state, dispatch] = useReducer(reducer, initialState);
+export function usePublisher(overrides = {}) {
+  const [state, dispatch] = useReducer(reducer, { ...initialState, ...overrides });
   const { errors, isValid } = useMemo(() => validatePublisher(state), [state]);
 
   return {

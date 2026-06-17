@@ -1,0 +1,7 @@
+project_id = "hextgofnnlkmjxhwqhjr"
+
+# Invoked by pg_cron (server-side) via pg_net, authenticated with an x-cron-secret
+# header — not a Supabase JWT — so gateway JWT verification is disabled and the
+# function checks the secret itself.
+[functions.run-scheduled]
+verify_jwt = false

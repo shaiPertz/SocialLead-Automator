@@ -1,17 +1,22 @@
 // Faithful port of ui-design/design_handoff_omnipublisher/PhonePreview.dc.html
-const placeholderStyle = {
-  width: "100%",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  backgroundRepeat: "repeating-linear-gradient",
-};
+import { useEffect, useState } from "react";
 
-function MediaSlot({ mediaUrl, aspect, bg }) {
-  if (mediaUrl) {
+function MediaSlot({ item, aspect, bg }) {
+  if (item?.type === "video") {
+    return (
+      <video
+        src={item.url}
+        controls
+        playsInline
+        preload="metadata"
+        style={{ width: "100%", aspectRatio: aspect, objectFit: "cover", display: "block", background: "#000" }}
+      />
+    );
+  }
+  if (item?.url) {
     return (
       <img
-        src={mediaUrl}
+        src={item.url}
         alt=""
         style={{ width: "100%", aspectRatio: aspect, objectFit: "cover", display: "block" }}
       />
@@ -40,7 +45,105 @@ const stripeBg =
 const liStripeBg =
   "repeating-linear-gradient(45deg,#15191d,#15191d 11px,#1a1f24 11px,#1a1f24 22px)";
 
-function InstagramScreen({ text, mediaUrl }) {
+// Swipeable Instagram-style carousel: shows one item at a time with arrows,
+// dot indicators, and an "n/total" counter when there is more than one item.
+function InstagramCarousel({ items, aspect, bg }) {
+  const [index, setIndex] = useState(0);
+  const count = items.length;
+  const safeIndex = count > 0 ? Math.min(index, count - 1) : 0;
+
+  useEffect(() => {
+    if (index > count - 1) setIndex(Math.max(0, count - 1));
+  }, [count, index]);
+
+  const go = (dir) => setIndex((i) => (i + dir + count) % count);
+
+  return (
+    <div style={{ position: "relative", width: "100%", background: "#000" }}>
+      <MediaSlot item={items[safeIndex]} aspect={aspect} bg={bg} />
+
+      {count > 1 && (
+        <>
+          <span
+            style={{
+              position: "absolute",
+              top: 8,
+              right: 8,
+              background: "rgba(0,0,0,0.6)",
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 600,
+              padding: "2px 8px",
+              borderRadius: 11,
+            }}
+          >
+            {safeIndex + 1}/{count}
+          </span>
+
+          <CarouselArrow side="left" onClick={() => go(-1)} />
+          <CarouselArrow side="right" onClick={() => go(1)} />
+
+          <div
+            style={{
+              position: "absolute",
+              bottom: 8,
+              left: 0,
+              right: 0,
+              display: "flex",
+              justifyContent: "center",
+              gap: 5,
+            }}
+          >
+            {items.map((_, i) => (
+              <span
+                key={i}
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: i === safeIndex ? "#fff" : "rgba(255,255,255,0.45)",
+                  transition: "background 0.2s",
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CarouselArrow({ side, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        position: "absolute",
+        top: "50%",
+        [side]: 8,
+        transform: "translateY(-50%)",
+        width: 26,
+        height: 26,
+        borderRadius: "50%",
+        border: "none",
+        background: "rgba(0,0,0,0.45)",
+        color: "#fff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        padding: 0,
+      }}
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points={side === "left" ? "15 18 9 12 15 6" : "9 18 15 12 9 6"} />
+      </svg>
+    </button>
+  );
+}
+
+function InstagramScreen({ text, mediaItems }) {
   return (
     <div
       style={{
@@ -69,7 +172,7 @@ function InstagramScreen({ text, mediaUrl }) {
         <span style={{ fontWeight: 600, fontSize: 13 }}>your_company</span>
         <span style={{ marginLeft: "auto", fontWeight: 700, letterSpacing: 1.5, fontSize: 15 }}>···</span>
       </div>
-      <MediaSlot mediaUrl={mediaUrl} aspect="1/1" bg={stripeBg} />
+      <InstagramCarousel items={mediaItems} aspect="1/1" bg={stripeBg} />
       <div style={{ display: "flex", alignItems: "center", gap: 15, padding: "11px 12px 5px" }}>
         <HeartIcon />
         <CommentIcon />
@@ -85,7 +188,7 @@ function InstagramScreen({ text, mediaUrl }) {
   );
 }
 
-function TwitterScreen({ text, mediaUrl }) {
+function TwitterScreen({ text, mediaItems }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, overflowY: "auto", background: "#000", color: "#e7e9ea", paddingTop: 30 }}>
       <div style={{ padding: "11px 14px", borderBottom: "1px solid #1c1c1c", fontWeight: 700, fontSize: 14 }}>Post</div>
@@ -100,7 +203,7 @@ function TwitterScreen({ text, mediaUrl }) {
             {text}
           </div>
           <div style={{ borderRadius: 16, overflow: "hidden", border: "1px solid #2f3336" }}>
-            <MediaSlot mediaUrl={mediaUrl} aspect="16/10" bg={stripeBg} />
+            <MediaSlot item={mediaItems[0]} aspect="16/10" bg={stripeBg} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 13, color: "#71767b", paddingLeft: 4 }}>
             <CommentIcon size={18} />
@@ -114,7 +217,7 @@ function TwitterScreen({ text, mediaUrl }) {
   );
 }
 
-function LinkedInScreen({ text, mediaUrl }) {
+function LinkedInScreen({ text, mediaItems }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, overflowY: "auto", background: "#1b1f23", color: "#e9e9e9", paddingTop: 30 }}>
       <div style={{ display: "flex", gap: 11, padding: "13px 14px 10px" }}>
@@ -131,7 +234,7 @@ function LinkedInScreen({ text, mediaUrl }) {
       <div style={{ whiteSpace: "pre-wrap", direction: "rtl", textAlign: "right", fontSize: 13, lineHeight: 1.55, padding: "2px 14px 12px" }}>
         {text}
       </div>
-      <MediaSlot mediaUrl={mediaUrl} aspect="16/9" bg={liStripeBg} />
+      <MediaSlot item={mediaItems[0]} aspect="16/9" bg={liStripeBg} />
       <div style={{ padding: "9px 14px", fontSize: 11, color: "#9aa3ab", borderBottom: "1px solid #2a2f34" }}>
         42 reactions · 5 comments
       </div>
@@ -200,7 +303,7 @@ function LikeIcon() {
   );
 }
 
-export default function PhonePreview({ platform, text, mediaUrl }) {
+export default function PhonePreview({ platform, text, mediaItems = [] }) {
   return (
     <div
       className="phone-preview-wrap"
@@ -232,9 +335,9 @@ export default function PhonePreview({ platform, text, mediaUrl }) {
           zIndex: 20,
         }}
       />
-      {platform === "instagram" && <InstagramScreen text={text} mediaUrl={mediaUrl} />}
-      {platform === "twitter" && <TwitterScreen text={text} mediaUrl={mediaUrl} />}
-      {platform === "linkedin" && <LinkedInScreen text={text} mediaUrl={mediaUrl} />}
+      {platform === "instagram" && <InstagramScreen text={text} mediaItems={mediaItems} />}
+      {platform === "twitter" && <TwitterScreen text={text} mediaItems={mediaItems} />}
+      {platform === "linkedin" && <LinkedInScreen text={text} mediaItems={mediaItems} />}
     </div>
   );
 }
