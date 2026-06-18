@@ -64,6 +64,7 @@ export default function NotificationBell() {
                   onClick={(e) => {
                     e.stopPropagation();
                     dismiss(n.id);
+                    if (items.length === 1) setOpen(false); // closed the last one
                   }}
                   aria-label="סגור התראה"
                   className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-200"
