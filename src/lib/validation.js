@@ -22,8 +22,15 @@ export function validatePublisher(state) {
       .join(", ")}`;
   }
 
-  if (state.platforms.instagram && !state.mediaUrl) {
+  if (state.platforms.instagram && state.mediaItems.length === 0) {
     errors.media = "Instagram מחייב תמונה";
+  }
+
+  if (
+    state.scheduledAt &&
+    new Date(state.scheduledAt).getTime() <= Date.now()
+  ) {
+    errors.scheduledAt = "לא ניתן לתזמן פוסט לזמן שכבר עבר";
   }
 
   return { errors, isValid: Object.keys(errors).length === 0 };

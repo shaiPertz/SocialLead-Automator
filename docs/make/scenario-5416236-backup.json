@@ -1,0 +1,117 @@
+{
+  "_note": "Backup of Make scenario 'OmniChannel Social Publisher' (id 5416236) blueprint, taken before adding action-based routing. Restore via scenarios_update if needed.",
+  "_takenAt": "2026-06-17",
+  "scenarioId": 5416236,
+  "blueprint": {
+    "flow": [
+      {
+        "id": 1,
+        "mapper": {},
+        "module": "gateway:CustomWebHook",
+        "version": 1,
+        "metadata": { "name": "Receive from OmniPublisher", "designer": { "x": 0, "y": 0 } },
+        "parameters": { "hook": 2466238, "maxResults": 1 }
+      },
+      {
+        "id": 2,
+        "mapper": {},
+        "module": "builtin:BasicRouter",
+        "routes": [
+          {
+            "flow": [
+              {
+                "id": 3,
+                "filter": {
+                  "name": "LinkedIn Selected",
+                  "conditions": [[{ "a": "{{1.platforms.linkedin}}", "b": true, "o": "boolean:equal" }]]
+                },
+                "mapper": {
+                  "type": "text",
+                  "content": "{{1.content}}",
+                  "visibility": "PUBLIC",
+                  "feedDistribution": "MAIN_FEED",
+                  "isReshareDisabledByAuthor": false
+                },
+                "module": "linkedin:CreatePost",
+                "version": 2,
+                "metadata": { "name": "LinkedIn — Create Post", "designer": { "x": 600, "y": -300 } },
+                "parameters": { "__IMTCONN__": "" }
+              }
+            ]
+          },
+          {
+            "flow": [
+              {
+                "id": 4,
+                "filter": {
+                  "name": "Twitter/X Selected",
+                  "conditions": [[{ "a": "{{1.platforms.twitter}}", "b": true, "o": "boolean:equal" }]]
+                },
+                "mapper": {
+                  "url": "https://httpbin.org/post",
+                  "data": "{\"platform\":\"twitter\",\"content\":\"{{1.content}}\",\"user_id\":\"{{1.metadata.userId}}\"}",
+                  "gzip": true,
+                  "method": "post",
+                  "headers": [{ "name": "Content-Type", "value": "application/json" }],
+                  "timeout": "",
+                  "bodyType": "raw",
+                  "contentType": "application/json",
+                  "parseResponse": false,
+                  "followRedirect": true,
+                  "useQuerystring": false,
+                  "rejectUnauthorized": true
+                },
+                "module": "http:ActionSendData",
+                "version": 3,
+                "metadata": { "name": "X (Twitter) — חבר מודול ידנית (Make הסיר תמיכה)", "designer": { "x": 600, "y": 0 } },
+                "parameters": { "handleErrors": false, "useNewZLibDeCompress": true }
+              }
+            ]
+          },
+          {
+            "flow": [
+              {
+                "id": 5,
+                "filter": {
+                  "name": "Instagram Selected (requires image)",
+                  "conditions": [[
+                    { "a": "{{1.platforms.instagram}}", "b": true, "o": "boolean:equal" },
+                    { "a": "{{1.media.url}}", "b": "", "o": "text:notequal" }
+                  ]]
+                },
+                "mapper": { "caption": "{{1.content}}", "image_url": "{{1.media.url}}" },
+                "module": "instagram-business:CreatePostPhoto",
+                "version": 1,
+                "metadata": { "name": "Instagram — Create Photo Post", "designer": { "x": 600, "y": 300 } },
+                "parameters": { "__IMTCONN__": "" }
+              }
+            ]
+          }
+        ],
+        "version": 1,
+        "metadata": { "designer": { "x": 300, "y": 0 } },
+        "parameters": {}
+      }
+    ],
+    "name": "OmniChannel Social Publisher",
+    "metadata": {
+      "instant": true,
+      "version": 1,
+      "designer": { "orphans": [] },
+      "scenario": {
+        "dlq": false,
+        "slots": null,
+        "dataloss": false,
+        "maxErrors": 3,
+        "autoCommit": true,
+        "roundtrips": 1,
+        "sequential": false,
+        "confidential": false,
+        "freshVariables": false,
+        "autoCommitTriggerLast": true
+      }
+    },
+    "scheduling": { "type": "immediately" },
+    "interface": { "input": [], "output": [] }
+  }
+}

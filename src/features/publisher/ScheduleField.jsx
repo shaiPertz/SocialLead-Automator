@@ -1,5 +1,6 @@
 import Toggle from "../../components/ui/Toggle.jsx";
 import DateTimePicker from "./DateTimePicker.jsx";
+import { nextSlotISO } from "../../lib/schedule.js";
 
 export default function ScheduleField({ scheduledAt, dispatch }) {
   const enabled = Boolean(scheduledAt);
@@ -12,7 +13,7 @@ export default function ScheduleField({ scheduledAt, dispatch }) {
         onChange={(next) =>
           dispatch({
             type: "SET_SCHEDULED_AT",
-            value: next ? new Date().toISOString() : null,
+            value: next ? nextSlotISO() : null,
           })
         }
         label="תזמן פרסום מאוחר יותר"

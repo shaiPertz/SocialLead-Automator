@@ -5,8 +5,7 @@ import { useMediaUpload } from "../../hooks/useMediaUpload.js";
 import { useAiPolish } from "../../hooks/useAiPolish.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useToast } from "../../hooks/useToast.js";
-import { buildPayload } from "../../lib/buildPayload.js";
-import { submitToWebhook } from "../../lib/submitToWebhook.js";
+import { publishPost } from "../../lib/posts.js";
 import { PLATFORMS } from "../../lib/platformConfig.js";
 import Composer from "./Composer.jsx";
 import MediaUploader from "./MediaUploader.jsx";
@@ -18,7 +17,7 @@ export default function PublisherCard() {
   const { state, dispatch, isSubmitDisabled, errors } = usePublisher();
   const mediaUpload = useMediaUpload(dispatch);
   const aiPolish = useAiPolish(dispatch);
-  const { userId } = useAuth();
+  const { user } = useAuth();
   const toast = useToast();
 
   const activePlatforms = Object.entries(state.platforms)
@@ -52,15 +51,20 @@ export default function PublisherCard() {
       return;
     }
 
+    const willSchedule =
+      Boolean(state.scheduledAt) && new Date(state.scheduledAt).getTime() > Date.now();
+
     dispatch({ type: "SET_STATUS", status: "submitting" });
+    // Stage 1: immediate feedback that the request was sent (immediate posts only).
+    if (!willSchedule) toast.success("השליחה בוצעה בהצלחה");
     try {
-      const payload = buildPayload(state, userId);
-      await submitToWebhook(payload);
+      const { scheduled } = await publishPost(state, user);
       dispatch({ type: "SET_STATUS", status: "success" });
-      toast.success("הפוסט שוגר לאוטומציה בהצלחה!");
+      // Stage 2: only after Make confirmed real success.
+      toast.success(scheduled ? "הפוסט תוזמן בהצלחה!" : "הפוסט הועלה בהצלחה!");
     } catch (err) {
       dispatch({ type: "SET_STATUS", status: "error" });
-      toast.error(err.message ?? "שגיאה בשליחה ל-Make.com");
+      toast.error(err.message ?? "הפרסום נכשל");
     }
   }
 
@@ -76,7 +80,7 @@ export default function PublisherCard() {
         />
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.05fr_1fr]">
-          <MediaUploader mediaUpload={mediaUpload} />
+          <MediaUploader mediaUpload={mediaUpload} mediaItems={state.mediaItems} dispatch={dispatch} />
           <StatsCard />
         </div>
 
@@ -101,7 +105,7 @@ export default function PublisherCard() {
             </button>
           )}
 
-          <PhonePreview platform={currentPlatform} text={state.content} mediaUrl={state.mediaUrl} />
+          <PhonePreview platform={currentPlatform} text={state.content} mediaItems={state.mediaItems} />
 
           {activePlatforms.length > 1 && (
             <button

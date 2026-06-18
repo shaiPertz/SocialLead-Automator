@@ -33,6 +33,14 @@ export function AuthProvider({ children }) {
       signIn: (email, password) =>
         supabase.auth.signInWithPassword({ email, password }),
       signUp: (email, password) => supabase.auth.signUp({ email, password }),
+      // OAuth login to the APP (identity only) — independent of the social
+      // publishing connections. Redirects to Google, then back to the app where
+      // detectSessionInUrl + onAuthStateChange establish the session.
+      signInWithGoogle: () =>
+        supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.origin },
+        }),
       signOut: () => supabase.auth.signOut(),
     }),
     [session, loading],

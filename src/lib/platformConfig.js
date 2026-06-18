@@ -24,6 +24,9 @@ export const PLATFORMS = {
   },
 };
 
+// Max media items (images + videos) per post — Instagram carousel cap we apply.
+export const MAX_MEDIA_ITEMS = 5;
+
 export const PLATFORM_KEYS = Object.keys(PLATFORMS);
 
 export const DEFAULT_PLATFORM_FLAGS = PLATFORM_KEYS.reduce((acc, key) => {
