@@ -2,6 +2,7 @@ import PlatformSelector from "./PlatformSelector.jsx";
 import CharCounter from "./CharCounter.jsx";
 import AiPolishButton from "./AiPolishButton.jsx";
 import SubmitButton from "./SubmitButton.jsx";
+import PolishPreview from "./PolishPreview.jsx";
 
 export default function Composer({ state, dispatch, aiPolish, onSubmit, submitDisabled }) {
   return (
@@ -22,9 +23,14 @@ export default function Composer({ state, dispatch, aiPolish, onSubmit, submitDi
         className="min-h-[184px] w-full resize-none bg-transparent px-6 py-[22px] text-lg leading-[1.7] text-ink outline-none placeholder:text-slate-500"
       />
 
+      <PolishPreview aiPolish={aiPolish} />
+
       <div className="flex flex-wrap items-center justify-between gap-3.5 border-t border-white/[0.08] px-6 py-4">
         <div className="flex items-center gap-3">
           <AiPolishButton content={state.content} previewPlatform={state.previewPlatform} aiPolish={aiPolish} />
+          {aiPolish.remaining != null && (
+            <span className="text-[12px] text-slate-400">נותרו {aiPolish.remaining}</span>
+          )}
           <CharCounter content={state.content} previewPlatform={state.previewPlatform} />
         </div>
         <SubmitButton onClick={onSubmit} disabled={submitDisabled} loading={state.status === "submitting"} />

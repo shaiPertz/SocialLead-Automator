@@ -34,6 +34,12 @@ export default function PublisherCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.previewPlatform]);
 
+  // Surface AI Magic Polish failures (incl. daily-quota) as a toast.
+  useEffect(() => {
+    if (aiPolish.error) toast.error(aiPolish.error.message);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiPolish.error]);
+
   const safeIndex = activePlatforms.length > 0
     ? Math.min(previewIndex, activePlatforms.length - 1)
     : 0;
