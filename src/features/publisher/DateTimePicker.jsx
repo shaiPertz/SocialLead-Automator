@@ -160,7 +160,7 @@ export default function DateTimePicker({ value, onChange }) {
     : "בחר תאריך ושעה";
 
   return (
-    <div ref={ref} className="relative inline-block">
+    <div ref={ref} className="relative inline-block w-full sm:w-auto">
       {/* Trigger */}
       <button
         type="button"
@@ -183,14 +183,10 @@ export default function DateTimePicker({ value, onChange }) {
         </svg>
       </button>
 
-      {/* Dropdown panel — centered modal on phones, anchored dropdown on sm+ */}
+      {/* Panel — in-flow under the trigger on phones (so the preview sits neatly
+          below it), anchored dropdown on sm+. */}
       {open && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm sm:hidden"
-            onMouseDown={() => setOpen(false)}
-          />
-        <div className="fixed left-1/2 top-1/2 z-50 w-[min(20rem,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/[0.12] bg-[#0d0d14] p-4 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl animate-fade-in sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[272px] sm:translate-x-0 sm:translate-y-0">
+        <div className="relative z-50 mt-2 w-full rounded-2xl border border-white/[0.12] bg-[#0d0d14] p-4 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl animate-fade-in sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[272px]">
 
           {/* Month navigation */}
           <div className="mb-3 flex items-center justify-between">
@@ -284,7 +280,6 @@ export default function DateTimePicker({ value, onChange }) {
             </button>
           </div>
         </div>
-        </>
       )}
     </div>
   );

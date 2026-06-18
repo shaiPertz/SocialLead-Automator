@@ -1,10 +1,13 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 
 // Slide-in side drawer for mobile navigation (RTL → opens from the right).
 // Surfaces the nav links plus the controls that are hidden from the mobile
-// header (Make health pill, user email, logout). Closes on backdrop click,
-// Escape, or route change.
+// header (Make health pill, user email, logout). Rendered through a portal on
+// <body> so it's a true full-screen overlay, unaffected by the header's
+// backdrop-filter / stacking contexts. Closes on backdrop click, Escape, or
+// route change.
 export default function MobileMenu({ open, onClose, navItems, health, user, onSignOut }) {
   const { pathname } = useLocation();
 
@@ -26,15 +29,13 @@ export default function MobileMenu({ open, onClose, navItems, health, user, onSi
 
   if (!open) return null;
 
-  return (
-    <div
-      className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm animate-fade-in lg:hidden"
-      onMouseDown={onClose}
-    >
-      <aside
-        className="fixed inset-y-0 right-0 flex w-72 max-w-[80vw] flex-col gap-2 border-l border-white/10 bg-[#0d0d14] p-5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] animate-slide-in-right"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
+  return createPortal(
+    <div className="lg:hidden">
+      <div
+        className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm animate-fade-in"
+        onMouseDown={onClose}
+      />
+      <aside className="fixed inset-y-0 right-0 z-[110] flex w-72 max-w-[80vw] flex-col gap-2 overflow-y-auto border-l border-white/10 bg-[#0d0d14] p-5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] animate-slide-in-right">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">תפריט</span>
           <button
@@ -90,6 +91,7 @@ export default function MobileMenu({ open, onClose, navItems, health, user, onSi
           התנתק
         </button>
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
