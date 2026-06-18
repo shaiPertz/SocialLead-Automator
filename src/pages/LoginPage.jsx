@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth.js";
 import { useToast } from "../hooks/useToast.js";
 import Button from "../components/ui/Button.jsx";
 import AuroraBackground from "../components/ui/AuroraBackground.jsx";
+import BrandMark from "../components/ui/BrandMark.jsx";
 
 function GoogleIcon({ size = 18 }) {
   return (
@@ -57,14 +58,11 @@ export default function LoginPage() {
       <AuroraBackground />
       <div className="glass-card relative z-10 w-full max-w-sm p-8">
         <div className="mb-6 flex items-center justify-center gap-3">
-          <div
-            className="flex h-11 w-11 items-center justify-center rounded-xl"
-            style={{ background: "linear-gradient(135deg,#6366f1,#a855f7)" }}
-          />
-          <div className="text-xl font-bold text-slate-50">
-            Omni
+          <BrandMark size={52} />
+          <div className="text-[26px] font-bold text-slate-50">
+            מנוע{" "}
             <span className="bg-brand-gradient bg-clip-text text-transparent">
-              Publisher
+              תהודה
             </span>
           </div>
         </div>
@@ -73,7 +71,7 @@ export default function LoginPage() {
           {mode === "signIn" ? "התחברות" : "יצירת חשבון"}
         </h1>
         <p className="mb-6 text-center text-sm text-slate-400">
-          מנוע הפצת תוכן רב-ערוצי
+          מנוע הפצת תוכן חכם
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

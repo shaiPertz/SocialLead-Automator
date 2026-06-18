@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { useMakeHealth } from "../../hooks/useMakeHealth.js";
 import NotificationBell from "./NotificationBell.jsx";
 import MobileMenu from "./MobileMenu.jsx";
+import BrandMark from "../ui/BrandMark.jsx";
 
 const HEALTH = {
   ok: { dot: "bg-emerald-400 shadow-[0_0_10px_#34d399]", text: "text-indigo-200", label: "Make.com Webhook · פעיל" },
@@ -26,22 +27,15 @@ export default function AppHeader() {
   return (
     <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
       <div className="flex flex-wrap items-center gap-7">
-        <div className="flex items-center gap-3.5">
-          <div
-            className="flex h-[42px] w-[42px] items-center justify-center gap-[3px] rounded-xl shadow-[0_8px_24px_-8px_rgba(124,58,237,0.7)]"
-            style={{ background: "linear-gradient(135deg,#6366f1,#a855f7)" }}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-white" />
-            <span className="h-1.5 w-1.5 rounded-full bg-white/70" />
-            <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
-          </div>
+        <div className="flex items-center gap-4">
+          <BrandMark size={56} />
           <div>
-            <div className="text-xl font-bold leading-tight tracking-tight text-slate-50">
-              Omni
-              <span className="bg-brand-gradient bg-clip-text text-transparent">Publisher</span>
+            <div className="text-3xl font-bold leading-none tracking-tight text-slate-50">
+              מנוע{" "}
+              <span className="bg-brand-gradient bg-clip-text text-transparent">תהודה</span>
             </div>
-            <div className="font-mono text-[10px] tracking-[1.5px] text-slate-500">
-              CONTENT DISTRIBUTION ENGINE
+            <div className="mt-1.5 text-[13px] font-medium tracking-wide text-slate-400">
+              מנוע הפצת תוכן חכם
             </div>
           </div>
         </div>
