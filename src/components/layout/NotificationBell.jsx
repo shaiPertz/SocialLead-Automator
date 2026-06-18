@@ -9,7 +9,7 @@ const timeFmt = new Intl.DateTimeFormat("he-IL", {
 });
 
 export default function NotificationBell() {
-  const { items, unread, markAllRead } = useNotifications();
+  const { items, unread, markAllRead, dismiss } = useNotifications();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -54,9 +54,25 @@ export default function NotificationBell() {
             <div className="px-3 py-6 text-center text-sm text-slate-500">אין התראות</div>
           ) : (
             items.map((n) => (
-              <div key={n.id} className="rounded-xl px-3 py-2.5 hover:bg-white/5">
-                <div className="text-sm leading-relaxed text-slate-200">{n.message}</div>
-                <div className="mt-1 font-mono text-[10px] text-slate-500">{timeFmt.format(new Date(n.created_at))}</div>
+              <div key={n.id} className="group flex items-start gap-2 rounded-xl px-3 py-2.5 hover:bg-white/5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm leading-relaxed text-slate-200">{n.message}</div>
+                  <div className="mt-1 font-mono text-[10px] text-slate-500">{timeFmt.format(new Date(n.created_at))}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    dismiss(n.id);
+                  }}
+                  aria-label="סגור התראה"
+                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-200"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
               </div>
             ))
           )}

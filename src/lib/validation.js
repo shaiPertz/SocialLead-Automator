@@ -26,5 +26,12 @@ export function validatePublisher(state) {
     errors.media = "Instagram מחייב תמונה";
   }
 
+  if (
+    state.scheduledAt &&
+    new Date(state.scheduledAt).getTime() <= Date.now()
+  ) {
+    errors.scheduledAt = "לא ניתן לתזמן פוסט לזמן שכבר עבר";
+  }
+
   return { errors, isValid: Object.keys(errors).length === 0 };
 }

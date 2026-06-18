@@ -39,5 +39,11 @@ export function useNotifications() {
     await supabase.from("notifications").update({ read: true }).eq("read", false);
   }, [items]);
 
-  return { items, unread, markAllRead, refresh };
+  // Permanently delete a single notification (optimistic, then DB).
+  const dismiss = useCallback(async (id) => {
+    setItems((prev) => prev.filter((n) => n.id !== id));
+    await supabase.from("notifications").delete().eq("id", id);
+  }, []);
+
+  return { items, unread, markAllRead, dismiss, refresh };
 }

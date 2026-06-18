@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useMakeHealth } from "../../hooks/useMakeHealth.js";
 import NotificationBell from "./NotificationBell.jsx";
+import MobileMenu from "./MobileMenu.jsx";
 
 const HEALTH = {
   ok: { dot: "bg-emerald-400 shadow-[0_0_10px_#34d399]", text: "text-indigo-200", label: "Make.com Webhook · פעיל" },
@@ -19,6 +21,7 @@ export default function AppHeader() {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const health = HEALTH[useMakeHealth()] ?? HEALTH.unknown;
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
@@ -43,7 +46,7 @@ export default function AppHeader() {
           </div>
         </div>
 
-        <nav className="flex items-center gap-1.5">
+        <nav className="hidden items-center gap-1.5 lg:flex">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.to;
             return (
@@ -66,19 +69,41 @@ export default function AppHeader() {
 
       <div className="flex flex-wrap items-center gap-2">
         <NotificationBell />
-        <div className={`flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-xs backdrop-blur-md ${health.text}`}>
+        <div className={`hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-xs backdrop-blur-md lg:flex ${health.text}`}>
           <span className={`h-2 w-2 rounded-full ${health.dot}`} />
           {health.label}
         </div>
-        <div className="hidden max-w-[180px] truncate text-xs text-slate-400 sm:block">{user?.email}</div>
+        <div className="hidden max-w-[180px] truncate text-xs text-slate-400 lg:block">{user?.email}</div>
         <button
           type="button"
           onClick={signOut}
-          className="rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:text-white"
+          className="hidden rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:text-white lg:block"
         >
           התנתק
         </button>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label="פתח תפריט"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition-colors hover:text-white lg:hidden"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
       </div>
+
+      <MobileMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        navItems={NAV_ITEMS}
+        health={health}
+        user={user}
+        onSignOut={signOut}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { earliestValidDate } from "../../lib/schedule.js";
 
 const MONTHS_HE = [
   "ינואר","פברואר","מרץ","אפריל","מאי","יוני",
@@ -30,8 +31,11 @@ function TimeSpinner({ value, min, max, step = 1, onChange }) {
     <div className="flex flex-col items-center gap-0.5">
       <button
         type="button"
-        onClick={() => onChange(value >= max ? min : value + step)}
-        className="flex h-6 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-200"
+        onClick={() => {
+          const next = Math.floor(value / step) * step + step; // snap up to the step grid
+          onChange(next > max ? min : next);
+        }}
+        className="flex h-7 w-9 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-200"
       >
         <ChevronUp />
       </button>
@@ -42,14 +46,19 @@ function TimeSpinner({ value, min, max, step = 1, onChange }) {
         value={pad(value)}
         onChange={(e) => {
           const n = Number(e.target.value);
-          if (!Number.isNaN(n)) onChange(Math.max(min, Math.min(max, n)));
+          if (Number.isNaN(n)) return;
+          const snapped = Math.round(n / step) * step; // typed values snap to the grid too
+          onChange(Math.max(min, Math.min(max, snapped)));
         }}
-        className="w-11 rounded-lg border border-white/10 bg-white/5 py-1.5 text-center text-sm font-semibold text-slate-100 outline-none focus:border-indigo-brand/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-12 rounded-lg border border-white/10 bg-white/5 py-2 text-center text-sm font-semibold text-slate-100 outline-none focus:border-indigo-brand/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button
         type="button"
-        onClick={() => onChange(value <= min ? max : value - step)}
-        className="flex h-6 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-200"
+        onClick={() => {
+          const prev = Math.ceil(value / step) * step - step; // snap down to the step grid
+          onChange(prev < min ? max : prev);
+        }}
+        className="flex h-7 w-9 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-200"
       >
         <ChevronDown />
       </button>
@@ -99,30 +108,35 @@ export default function DateTimePicker({ value, onChange }) {
     else setViewMonth((m) => m + 1);
   }
 
-  function selectDay(day) {
-    const d = new Date(viewYear, viewMonth, day, hours, minutes);
+  // Build a datetime, clamping anything in the past up to the earliest valid
+  // slot, then sync the view + spinners so the UI reflects what was committed.
+  function commit(y, mo, day, h, m) {
+    let d = new Date(y, mo, day, h, m, 0, 0);
+    const min = earliestValidDate();
+    if (d.getTime() < min.getTime()) d = min;
+    setViewYear(d.getFullYear());
+    setViewMonth(d.getMonth());
+    setHours(d.getHours());
+    setMinutes(d.getMinutes());
     onChange(d.toISOString());
   }
 
-  function applyTime(h, m) {
-    if (!selected) return;
-    const d = new Date(selected);
-    d.setHours(h);
-    d.setMinutes(m);
-    onChange(d.toISOString());
+  function selectDay(day) {
+    commit(viewYear, viewMonth, day, hours, minutes);
   }
 
   function handleHours(h) {
-    setHours(h);
-    applyTime(h, minutes);
+    const d = selected ?? new Date();
+    commit(d.getFullYear(), d.getMonth(), d.getDate(), h, minutes);
   }
   function handleMinutes(m) {
-    setMinutes(m);
-    applyTime(hours, m);
+    const d = selected ?? new Date();
+    commit(d.getFullYear(), d.getMonth(), d.getDate(), hours, m);
   }
 
+  // Jump to the soonest schedulable slot (next clean 5-minute mark).
   function goToNow() {
-    const n = new Date();
+    const n = earliestValidDate();
     setViewYear(n.getFullYear());
     setViewMonth(n.getMonth());
     setHours(n.getHours());
@@ -134,6 +148,12 @@ export default function DateTimePicker({ value, onChange }) {
   const firstDow = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const today = new Date();
+  const todayMid = new Date(today);
+  todayMid.setHours(0, 0, 0, 0);
+  // Can't navigate to months entirely in the past.
+  const canGoPrev =
+    viewYear > today.getFullYear() ||
+    (viewYear === today.getFullYear() && viewMonth > today.getMonth());
 
   const displayLabel = selected
     ? `${pad(selected.getDate())}/${pad(selected.getMonth() + 1)}/${selected.getFullYear()}  ${pad(selected.getHours())}:${pad(selected.getMinutes())}`
@@ -163,16 +183,22 @@ export default function DateTimePicker({ value, onChange }) {
         </svg>
       </button>
 
-      {/* Dropdown panel */}
+      {/* Dropdown panel — centered modal on phones, anchored dropdown on sm+ */}
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[272px] rounded-2xl border border-white/[0.12] bg-[#0d0d14] p-4 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl animate-fade-in">
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm sm:hidden"
+            onMouseDown={() => setOpen(false)}
+          />
+        <div className="fixed left-1/2 top-1/2 z-50 w-[min(20rem,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/[0.12] bg-[#0d0d14] p-4 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl animate-fade-in sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[272px] sm:translate-x-0 sm:translate-y-0">
 
           {/* Month navigation */}
           <div className="mb-3 flex items-center justify-between">
             <button
               type="button"
               onClick={prevMonth}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100"
+              disabled={!canGoPrev}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
@@ -206,18 +232,22 @@ export default function DateTimePicker({ value, onChange }) {
               const day = i + 1;
               const isSel = selected && day === selected.getDate() && viewMonth === selected.getMonth() && viewYear === selected.getFullYear();
               const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+              const isPast = new Date(viewYear, viewMonth, day) < todayMid;
               return (
                 <button
                   key={day}
                   type="button"
+                  disabled={isPast}
                   onClick={() => selectDay(day)}
                   className={[
                     "mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-medium transition-all",
-                    isSel
-                      ? "bg-indigo-500 text-white shadow-[0_0_16px_rgba(99,102,241,0.55)]"
-                      : isToday
-                        ? "border border-indigo-500/60 text-indigo-300 hover:bg-indigo-500/15"
-                        : "text-slate-400 hover:bg-white/10 hover:text-slate-100",
+                    isPast
+                      ? "cursor-not-allowed text-slate-700"
+                      : isSel
+                        ? "bg-indigo-500 text-white shadow-[0_0_16px_rgba(99,102,241,0.55)]"
+                        : isToday
+                          ? "border border-indigo-500/60 text-indigo-300 hover:bg-indigo-500/15"
+                          : "text-slate-400 hover:bg-white/10 hover:text-slate-100",
                   ].join(" ")}
                 >
                   {day}
@@ -254,6 +284,7 @@ export default function DateTimePicker({ value, onChange }) {
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );
