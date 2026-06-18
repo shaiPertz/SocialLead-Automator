@@ -3,20 +3,21 @@ import { supabase } from "../lib/supabaseClient.js";
 import { PLATFORMS } from "../lib/platformConfig.js";
 
 // AI Magic Polish: calls the `ai-polish` Edge Function (Mistral) and holds the
-// returned rewrite as a *suggestion* awaiting the user's Accept/Discard — it
-// never overwrites the composer on its own. `remaining` is the daily quota
-// left, reported by the function after each successful polish.
+// returned rewrite *suggestions* awaiting the user's pick/discard — it never
+// overwrites the composer on its own. One call returns several variants; the
+// user accepts one. `remaining` is the daily quota left, reported by the
+// function after each successful polish.
 export function useAiPolish(dispatch) {
   const [status, setStatus] = useState("idle"); // idle | loading | error
   const [error, setError] = useState(null); // null | { type: "quota" | "generic", message }
-  const [suggestion, setSuggestion] = useState(null); // polished text pending accept/discard
+  const [suggestions, setSuggestions] = useState(null); // string[] pending pick/discard
   const [remaining, setRemaining] = useState(null); // polishes left today (known after a call)
 
   const polish = useCallback(async (text, platform) => {
     if (!text.trim()) return;
     setStatus("loading");
     setError(null);
-    setSuggestion(null);
+    setSuggestions(null);
 
     const { data, error: fnError } = await supabase.functions.invoke("ai-polish", {
       body: { text, platform, limit: PLATFORMS[platform]?.limit },
@@ -44,23 +45,27 @@ export function useAiPolish(dispatch) {
       return;
     }
 
-    if (!data?.text) {
+    if (!Array.isArray(data?.suggestions) || data.suggestions.length === 0) {
       setStatus("error");
       setError({ type: "generic", message: "הליטוש נכשל, נסה שוב." });
       return;
     }
 
-    setSuggestion(data.text);
+    setSuggestions(data.suggestions);
     if (typeof data.remaining === "number") setRemaining(data.remaining);
     setStatus("idle");
   }, []);
 
-  const accept = useCallback(() => {
-    if (suggestion != null) dispatch({ type: "SET_CONTENT", text: suggestion });
-    setSuggestion(null);
-  }, [suggestion, dispatch]);
+  // Apply the chosen variant to the composer and clear the suggestions.
+  const accept = useCallback(
+    (text) => {
+      if (text != null) dispatch({ type: "SET_CONTENT", text });
+      setSuggestions(null);
+    },
+    [dispatch],
+  );
 
-  const discard = useCallback(() => setSuggestion(null), []);
+  const discard = useCallback(() => setSuggestions(null), []);
 
-  return { polish, status, error, suggestion, remaining, accept, discard };
+  return { polish, status, error, suggestions, remaining, accept, discard };
 }
