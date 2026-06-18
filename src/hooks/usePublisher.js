@@ -2,11 +2,8 @@ import { useMemo, useReducer } from "react";
 import { DEFAULT_PLATFORM_FLAGS } from "../lib/platformConfig.js";
 import { validatePublisher } from "../lib/validation.js";
 
-const DEFAULT_TEXT =
-  "מערכת חדשה באוויר! בנינו ארכיטקטורת Frontend ב-React שמתממשקת ישירות לאוטומציות. הוכחה שפיתוח נכון חוסך שעות של עבודה ידנית 🚀\n#TechLead #Fullstack";
-
 const initialState = {
-  content: DEFAULT_TEXT,
+  content: "",
   mediaItems: [], // [{ url, type: "image" | "video" }]
   platforms: { ...DEFAULT_PLATFORM_FLAGS, instagram: true },
   previewPlatform: "instagram",
