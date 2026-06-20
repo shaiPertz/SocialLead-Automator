@@ -87,12 +87,12 @@ export default function PublisherCard() {
         <ScheduleField scheduledAt={state.scheduledAt} dispatch={dispatch} />
       </div>
 
-      <div className="flex w-full flex-col items-center gap-[18px] xl:w-auto xl:flex-shrink-0">
+      <div className="flex w-full flex-col items-center gap-[18px] xl:w-[400px] xl:flex-shrink-0">
         <div className="text-[11px] font-semibold uppercase tracking-[2px] text-slate-400">
           Live Device Preview
         </div>
 
-        <div className="relative flex items-center gap-4">
+        <div className="relative flex items-center justify-center gap-4">
           {activePlatforms.length > 1 && (
             <button
               type="button"

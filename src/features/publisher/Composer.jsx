@@ -3,8 +3,11 @@ import CharCounter from "./CharCounter.jsx";
 import AiPolishButton from "./AiPolishButton.jsx";
 import SubmitButton from "./SubmitButton.jsx";
 import PolishPreview from "./PolishPreview.jsx";
+import { PLATFORM_KEYS } from "../../lib/platformConfig.js";
 
 export default function Composer({ state, dispatch, aiPolish, onSubmit, submitDisabled }) {
+  const activePlatforms = PLATFORM_KEYS.filter((key) => state.platforms[key]);
+
   return (
     <div className="glass-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3.5 px-6 pt-5">
@@ -27,7 +30,12 @@ export default function Composer({ state, dispatch, aiPolish, onSubmit, submitDi
 
       <div className="flex flex-wrap items-center justify-between gap-3.5 border-t border-white/[0.08] px-6 py-4">
         <div className="flex items-center gap-3">
-          <AiPolishButton content={state.content} previewPlatform={state.previewPlatform} aiPolish={aiPolish} />
+          <AiPolishButton
+            content={state.content}
+            platforms={activePlatforms}
+            previewPlatform={state.previewPlatform}
+            aiPolish={aiPolish}
+          />
           {aiPolish.remaining != null && (
             <span className="text-[12px] text-slate-400">נותרו {aiPolish.remaining}</span>
           )}

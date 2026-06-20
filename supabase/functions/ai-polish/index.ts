@@ -1,13 +1,13 @@
-// Supabase Edge Function (Deno). Polishes a post with the Mistral model
-// `mistral-medium-3.5-128b`, served via NVIDIA's OpenAI-compatible inference API
-// (integrate.api.nvidia.com). The API key is an NVIDIA `nvapi-` key, read from a
-// Supabase secret and never reaches the browser. One call returns up to
-// VARIANT_COUNT distinct rewrite suggestions (the client lets the user pick one).
-// A per-user DAILY quota is enforced here (server-side) and counted only once per
-// successful call. Writes to ai_polish_usage use the service role.
+// Supabase Edge Function (Deno). Polishes a post with OpenAI's
+// `gpt-4o-mini` via the Chat Completions API (api.openai.com). The API key is
+// an OpenAI `sk-` key, read from a Supabase secret and never reaches the
+// browser. One call returns up to VARIANT_COUNT distinct rewrite suggestions
+// (the client lets the user pick one). A per-user DAILY quota is enforced
+// here (server-side) and counted only once per successful call. Writes to
+// ai_polish_usage use the service role.
 //
 // Deploy:  supabase functions deploy ai-polish
-// Secret:  supabase secrets set NVIDIA_API_KEY=...   (nvapi- key, integrate.api.nvidia.com)
+// Secret:  supabase secrets set OPENAI_API_KEY=...   (sk- key, platform.openai.com)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -15,10 +15,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Mistral chat model served by NVIDIA (OpenAI-compatible). Swap the id here to
-// change models; see the NVIDIA catalog for available ids.
-const MODEL = "mistralai/mistral-medium-3.5-128b";
-const PROVIDER_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+// OpenAI chat model. Swap the id here to change models (e.g. "gpt-4o").
+const MODEL = "gpt-4o-mini";
+const PROVIDER_URL = "https://api.openai.com/v1/chat/completions";
 const DAILY_LIMIT = 10; // polishes per user per day
 const VARIANT_COUNT = 3; // distinct suggestions returned per call
 
@@ -41,11 +40,11 @@ const PLATFORM_LIMITS: Record<string, number> = {
 // X/Twitter sharp & topical).
 const PLATFORM_TONES: Record<string, string> = {
   instagram:
-    "כיפי, קליל ואנרגטי — סטוריטלינג ויזואלי, אימוג'ים מתאימים, פתיח מסקרן, והאשטגים רלוונטיים בסוף.",
+    "סטוריטלינג אישי בגוף ראשון — פתיח שמערב את הקורא בתוך רגע או תמונה קונקרטית, לא כותרת שיווקית. קצב קליל וזורם, כמו שמשתפים עם חברים. אימוג'ים ספורים ורלוונטיים בלבד (לא ריבוד דקורטיבי) והאשטגים רלוונטיים בסוף, לא בערימה.",
   twitter:
-    "חד, תמציתי ואקטואלי — טון דעתני שמזמין שיח ותגובה, פתיח שתופס תשומת לב, 1-2 האשטגים לכל היותר, וחובה להישאר מתחת למגבלת התווים.",
+    "משפט פתיחה אחד שעומד בפני עצמו ותופס — דעה, זווית או טייק ברור, בלי 'פלאפ' או הקדמות. כתיבה תמציתית שמזמינה ציטוט-תגובה או דיון, מינימום סימנים וסימוני עיצוב, לכל היותר 1-2 האשטגים, וחובה להישאר מתחת למגבלת התווים.",
   linkedin:
-    "מקצועי, אמין וממוקד-ערך — טון רציני ומכובד, שורות קצרות וקריאות, תובנה או לקח מקצועי, ומעט האשטגים מקצועיים.",
+    "תובנה מקצועית קונקרטית מהשטח — לקח, תצפית או ניסיון אמיתי, לא הצהרת-ערך גנרית. פסקאות קצרות עם שורה ריקה בין רעיונות לקריאות נוחה, וסיום במחשבה או לקח — לא בקריאה-לפעולה שיווקית. אימוג'ים נדירים אם בכלל, ומעט האשטגים מקצועיים רלוונטיים.",
 };
 
 // Base rules (platform-agnostic). The platform-specific tone line is appended
@@ -53,7 +52,18 @@ const PLATFORM_TONES: Record<string, string> = {
 // distinct variants as JSON.
 const BASE_PROMPT = [
   "אתה קופירייטר בכיר לרשתות חברתיות. שכתב את הפוסט שהמשתמש כתב כך שיהיה חד, סוחף ומותאם לפלטפורמת היעד — פתיח שתופס, זרימה טובה וקריאה ברורה. שמור על הקול, הסגנון והמסר של הכותב: שפר פתיח, ניסוח, מבנה ובהירות, אבל אל תהפוך אותו למשהו זר שלא מזוהה עם המקור, וגם אל תסתפק בתיקון קוסמטי — מצא את האיזון.",
-  `החזר עד ${VARIANT_COUNT} וריאציות שונות ומובחנות זו מזו — זוויות פתיחה או גישות שונות, לא ניסוח-מחדש זניח של אותו רעיון. כל וריאציה עומדת בכל הכללים בנפרד ומוכנה לפרסום כפי שהיא.`,
+  [
+    "הכי חשוב: התוצאה צריכה להישמע כמו שאדם אמיתי כתב אותה, לא כמו טקסט שנוצר על ידי AI. זה קריטי. לכן:",
+    "",
+    '- אל תשתמש במבני-שלשות חזרתיים ("X, Y ו-Z", "לא רק... אלא גם...", "זה לא רק A, זה B") — אלה מהסימנים הברורים ביותר לכתיבת AI.',
+    '- אל תפתח בקלישאות כמו "בעולם של היום", "דמיינו ש...", "האם ידעתם ש...", "בעידן ה...". פתח כמו שאדם פותח שיחה — ישר לעניין, עם משפט, תמונה או טענה קונקרטית.',
+    "- אל תשתמש באימוג'ים כתחליף לתוכן או כריבוד — מקסימום 2-3 בפוסט שלם, ורק במקום שבאמת מתאים לטון; ברירת המחדל היא בלי.",
+    '- הימנע מ-CTA גנרי ושטוח ("אל תפספסו!", "שתפו בתגובות 👇", "מעוניינים? כתבו לנו!"). אם יש קריאה לפעולה, היא תהיה ספציפית לתוכן הפוסט הזה, לא תבנית שיווקית כללית.',
+    "- גוון את אורך המשפטים ואת הקצב — אדם כותב לפעמים משפט קצר וחד, לפעמים משפט מתפתל יותר. קצב אחיד ומשפטים שכולם באותו אורך נשמעים מלאכותיים.",
+    '- אל תסיים כל פוסט במשפט-סיכום מתחנחן ("אז בפעם הבאה ש...", "בסופו של דבר..."). תן לפוסט להיגמר באופן טבעי, כמו שאדם מסיים מחשבה.',
+    "- כתוב כמו אדם ספציפי שמדבר לקהל שהוא מכיר — לא כמו מודעה או הודעת מערכת. אם זה מתאים לטון, אפשר טבעיות, חספוס קל, ואפילו חוסר-פורמליות — זה מה שגורם לטקסט להרגיש אנושי.",
+  ].join("\n"),
+  `החזר עד ${VARIANT_COUNT} וריאציות שונות ומובחנות זו מזו — לא ניסוח-מחדש זניח של אותו רעיון, אלא גישות פתיחה שונות באמת: לדוגמה אחת שמתחילה בסיפור/דוגמה קונקרטית, אחת שמתחילה בטענה או דעה ישירה, ואחת שמתחילה בשאלה או תובנה. כל וריאציה עומדת בכל הכללים בנפרד, נשמעת כמו שאדם אחר היה כותב את אותו פוסט, ומוכנה לפרסום כפי שהיא.`,
   "שמור על שפת המקור — אם הפוסט בעברית החזר עברית, אם באנגלית החזר אנגלית. אל תתרגם.",
   "שמור במדויק על המסר והעובדות של הטקסט המקורי. אסור להמציא עובדות, נתונים, שמות מוצרים, סטטיסטיקות או טענות שלא היו בטקסט המקורי, ואסור לשנות את המשמעות.",
   "מותר — וכדאי כשזה מחזק את הפוסט — להוסיף בהתאם לנורמות הפלטפורמה: האשטגים רלוונטיים, אימוג'ים מתאימים, קריאה לפעולה (CTA), ושאלה שמזמינה תגובות. התאם את הכמות לפלטפורמה ואל תגזים; אל תוסיף אלמנט שלא תורם. אסור שתוספת כלשהי תכניס עובדה, מספר, סטטיסטיקה או 'הוכחה חברתית' (כמו 'הצטרפו ל-10,000 לקוחות') שלא הופיעו במקור.",
@@ -106,8 +116,8 @@ Deno.serve(async (req) => {
       return json({ error: "missing text" }, 400);
     }
 
-    const apiKey = Deno.env.get("NVIDIA_API_KEY");
-    if (!apiKey) return json({ error: "NVIDIA_API_KEY not configured" }, 500);
+    const apiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!apiKey) return json({ error: "OPENAI_API_KEY not configured" }, 500);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -148,7 +158,7 @@ Deno.serve(async (req) => {
       text,
     ].join("\n");
 
-    // --- Provider call (NVIDIA, REST; OpenAI-compatible; no SDK dependency) ---
+    // --- Provider call (OpenAI Chat Completions, REST; no SDK dependency) ---
     const res = await fetch(PROVIDER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -161,7 +171,7 @@ Deno.serve(async (req) => {
         // Generous so 2–3 variants (esp. LinkedIn's 3000-char limit) aren't cut
         // off mid-JSON, which would break parsing.
         max_tokens: 4096,
-        temperature: 0.7, // balanced: variety across variants without fabricating
+        temperature: 0.85, // higher: more variety across variants without fabricating
         response_format: { type: "json_object" },
       }),
     });
